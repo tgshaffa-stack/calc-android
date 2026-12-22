@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.calc.Accent
+import com.example.calc.Calculator
 import com.example.calc.CalcUiState
 import com.example.calc.CalcViewModel
 
@@ -79,7 +80,7 @@ fun CalcScreen(viewModel: CalcViewModel) {
                     onHistory = viewModel::openHistory,
                     onSettings = viewModel::openSettings,
                 )
-                Display(state, Modifier.weight(1f))
+                Display(state, onSolve = viewModel::openSolution, modifier = Modifier.weight(1f))
                 Keypad(state = state, onKey = viewModel::onKey)
             }
         }
@@ -103,6 +104,9 @@ fun CalcScreen(viewModel: CalcViewModel) {
                 onDismiss = viewModel::closeFractions,
                 onInsert = viewModel::insertExpression,
             )
+        }
+        if (state.solutionOpen) {
+            SolutionSheet(lines = state.solution, onDismiss = viewModel::closeSolution)
         }
     }
 }
@@ -194,8 +198,11 @@ private fun ScientificChip(active: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Display(state: CalcUiState, modifier: Modifier = Modifier) {
+private fun Display(state: CalcUiState, onSolve: () -> Unit, modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
+    val canSolve = remember(state.input) {
+        state.input.isNotBlank() && Calculator.evaluateOrNull(state.input) != null
+    }
     LaunchedEffect(state.bigText) {
         scroll.scrollTo(scroll.maxValue)
     }
@@ -225,6 +232,19 @@ private fun Display(state: CalcUiState, modifier: Modifier = Modifier) {
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier.horizontalScroll(scroll),
+            )
+        }
+        if (canSolve) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "решение по шагам",
+                color = LocalAccent.current,
+                fontSize = 13.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .clickable(onClick = onSolve)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
     }

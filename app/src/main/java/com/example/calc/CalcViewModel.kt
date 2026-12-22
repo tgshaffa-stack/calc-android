@@ -31,6 +31,8 @@ data class CalcUiState(
     val historyOpen: Boolean = false,
     val settingsOpen: Boolean = false,
     val fractionOpen: Boolean = false,
+    val solutionOpen: Boolean = false,
+    val solution: List<String> = emptyList(),
     val history: List<HistoryEntry> = emptyList(),
     val accent: Accent = Accent.RED,
 ) {
@@ -177,6 +179,16 @@ class CalcViewModel(application: Application) : AndroidViewModel(application) {
     fun openFractions() = _state.update { it.copy(fractionOpen = true) }
 
     fun closeFractions() = _state.update { it.copy(fractionOpen = false) }
+
+    /** Opens the step-by-step solution for the current input. */
+    fun openSolution() {
+        val input = _state.value.input
+        if (input.isBlank()) return
+        val lines = runCatching { Calculator.solution(input) }.getOrDefault(emptyList())
+        _state.update { it.copy(solutionOpen = true, solution = lines) }
+    }
+
+    fun closeSolution() = _state.update { it.copy(solutionOpen = false) }
 
     /** Text coming from the fraction editor, inserted at the end of the current input. */
     fun insertExpression(text: String) {

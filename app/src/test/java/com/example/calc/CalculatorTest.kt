@@ -50,6 +50,14 @@ class CalculatorTest {
     }
 
     @Test
+    fun `solution shows school style steps`() {
+        assertEquals(listOf("2 + 3 × 4", "= 2 + 12", "= 14"), Calculator.solution("2+3×4"))
+        assertEquals(listOf("2 × (3 + 4)", "= 2 × 7", "= 14"), Calculator.solution("2×(3+4)"))
+        assertEquals(listOf("sqrt(9)", "= 3"), Calculator.solution("sqrt(9)"))
+        assertEquals(listOf("2 ^ 3 ^ 2", "= 2 ^ 9", "= 512"), Calculator.solution("2^3^2"))
+    }
+
+    @Test
     fun `format trims floating point noise`() {
         assertEquals("4", Calculator.format(4.0))
         assertEquals("3.5", Calculator.format(3.5))

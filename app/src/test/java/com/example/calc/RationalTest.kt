@@ -28,7 +28,8 @@ class RationalTest {
     @Test
     fun `empty fields mean zero and one`() {
         assertEquals("0", Rational.parse("", "").toFractionString())
-        assertEquals("1/2", Rational.parse("1", "").toFractionString())
+        assertEquals("1", Rational.parse("1", "").toFractionString())
+        assertEquals("1/2", Rational.parse("1", "2").toFractionString())
     }
 
     @Test

@@ -15,6 +15,9 @@ class CalculatorException(message: String = "Ошибка") : Exception(message)
  * Expression evaluator written from scratch as a recursive descent parser.
  * Pure Kotlin, no Android dependencies, so it is fully unit-testable.
  *
+ * The parser builds a small syntax tree, which lets the app both evaluate the
+ * expression and print a school-style step-by-step solution.
+ *
  * Grammar:
  *   expression    := additive
  *   additive      := multiplicative (('+' | '-') multiplicative)*
@@ -29,10 +32,10 @@ class CalculatorException(message: String = "Ошибка") : Exception(message)
  */
 object Calculator {
 
+    private const val MAX_STEPS = 30
+
     fun evaluate(raw: String): Double {
-        val parser = Parser(Lexer(raw).tokenize())
-        val value = parser.parseExpression()
-        parser.expectEnd()
+        val value = eval(parse(raw))
         if (value.isNaN() || value.isInfinite()) throw CalculatorException()
         return value
     }
@@ -44,6 +47,23 @@ object Calculator {
         null
     }
 
+    /**
+     * School-style solution, one reduction per line:
+     * "2 + 3 × 4" -> ["2 + 3 × 4", "= 2 + 12", "= 14"].
+     */
+    fun solution(raw: String): List<String> {
+        var node = parse(raw)
+        val lines = mutableListOf(render(node))
+        var guard = 0
+        while (node !is Node.Num && guard++ < MAX_STEPS) {
+            val (reduced, changed) = reduce(node)
+            if (!changed) break
+            node = reduced
+            lines += "= " + render(node)
+        }
+        return lines
+    }
+
     /** Human friendly number: 3.5 -> "3.5", 4.0 -> "4", 0.1+0.2 -> "0.3". */
     fun format(value: Double): String {
         if (value.isNaN() || value.isInfinite()) throw CalculatorException()
@@ -52,6 +72,146 @@ object Calculator {
         if (rounded == rounded.toLong().toDouble()) return rounded.toLong().toString()
         return BigDecimal(rounded.toString()).stripTrailingZeros().toPlainString()
     }
+
+    // ---------------------------------------------------------------- syntax tree
+
+    private sealed interface Node {
+        data class Num(val value: Double) : Node
+        data object Pi : Node
+        data class Unary(val op: Char, val operand: Node) : Node
+        data class Binary(val op: Char, val left: Node, val right: Node) : Node
+        data class Function(val name: String, val arg: Node) : Node
+        data class Percent(val value: Node) : Node
+    }
+
+    private fun parse(raw: String): Node {
+        val parser = Parser(Lexer(raw).tokenize())
+        val node = parser.parseExpression()
+        parser.expectEnd()
+        return node
+    }
+
+    private fun eval(node: Node): Double = when (node) {
+        is Node.Num -> node.value
+        Node.Pi -> PI
+        is Node.Unary -> -eval(node.operand)
+        is Node.Percent -> eval(node.value) / 100.0
+        is Node.Function -> {
+            val arg = eval(node.arg)
+            when (node.name) {
+                "sin" -> sin(Math.toRadians(arg))
+                "cos" -> cos(Math.toRadians(arg))
+                "tan" -> tan(Math.toRadians(arg))
+                "sqrt" -> if (arg < 0) throw CalculatorException() else sqrt(arg)
+                else -> throw CalculatorException()
+            }
+        }
+        is Node.Binary -> {
+            val left = eval(node.left)
+            val right = eval(node.right)
+            when (node.op) {
+                '+' -> left + right
+                '-' -> left - right
+                '×' -> left * right
+                '÷' -> if (right == 0.0) throw CalculatorException() else left / right
+                '^' -> Math.pow(left, right).also {
+                    if (it.isNaN() || it.isInfinite()) throw CalculatorException()
+                }
+                else -> throw CalculatorException()
+            }
+        }
+    }
+
+    /** Applies exactly one reduction: the leftmost innermost operation. */
+    private fun reduce(node: Node): Pair<Node, Boolean> = when (node) {
+        is Node.Num -> node to false
+        Node.Pi -> Node.Num(PI) to true
+        is Node.Unary -> {
+            if (node.operand is Node.Num) {
+                Node.Num(eval(node)) to true
+            } else {
+                val (operand, changed) = reduce(node.operand)
+                if (changed) Node.Unary(node.op, operand) to true else node to false
+            }
+        }
+        is Node.Percent -> {
+            if (node.value is Node.Num) {
+                Node.Num(eval(node)) to true
+            } else {
+                val (value, changed) = reduce(node.value)
+                if (changed) Node.Percent(value) to true else node to false
+            }
+        }
+        is Node.Function -> {
+            if (node.arg is Node.Num) {
+                Node.Num(eval(node)) to true
+            } else {
+                val (arg, changed) = reduce(node.arg)
+                if (changed) Node.Function(node.name, arg) to true else node to false
+            }
+        }
+        is Node.Binary -> {
+            if (node.left is Node.Num && node.right is Node.Num) {
+                Node.Num(eval(node)) to true
+            } else {
+                val (left, leftChanged) = reduce(node.left)
+                if (leftChanged) {
+                    Node.Binary(node.op, left, node.right) to true
+                } else {
+                    val (right, rightChanged) = reduce(node.right)
+                    if (rightChanged) Node.Binary(node.op, node.left, right) to true else node to false
+                }
+            }
+        }
+    }
+
+    private fun precedence(node: Node): Int = when (node) {
+        is Node.Binary -> when (node.op) {
+            '+', '-' -> 1
+            '×', '÷' -> 2
+            '^' -> 4
+            else -> 1
+        }
+        is Node.Unary -> 3
+        else -> 5
+    }
+
+    private fun symbol(op: Char): String = when (op) {
+        '+' -> "+"
+        '-' -> "−"
+        '×' -> "×"
+        '÷' -> "÷"
+        '^' -> "^"
+        else -> op.toString()
+    }
+
+    private fun render(node: Node): String = when (node) {
+        is Node.Num -> format(node.value)
+        Node.Pi -> "π"
+        is Node.Unary -> {
+            val operand = render(node.operand)
+            val needsParens = precedence(node.operand) < 3 || node.operand is Node.Unary
+            "−" + if (needsParens) "($operand)" else operand
+        }
+        is Node.Percent -> {
+            val value = render(node.value)
+            if (precedence(node.value) < 5) "($value)%" else "$value%"
+        }
+        is Node.Function -> "${node.name}(${render(node.arg)})"
+        is Node.Binary -> {
+            val p = precedence(node)
+            val leftText = render(node.left)
+            val leftNeeds = precedence(node.left) < p || (node.op == '^' && precedence(node.left) == p)
+            val rightText = render(node.right)
+            val rp = precedence(node.right)
+            val rightNeeds = rp < p || (rp == p && (node.op == '÷' || node.op == '-'))
+            val left = if (leftNeeds) "($leftText)" else leftText
+            val right = if (rightNeeds) "($rightText)" else rightText
+            "$left ${symbol(node.op)} $right"
+        }
+    }
+
+    // ---------------------------------------------------------------- lexer
 
     private enum class TokenType {
         NUMBER, PLUS, MINUS, TIMES, DIVIDE, PERCENT, POWER,
@@ -116,6 +276,8 @@ object Calculator {
         }
     }
 
+    // ---------------------------------------------------------------- parser
+
     private class Parser(private val tokens: List<Token>) {
         private var pos = 0
 
@@ -131,78 +293,65 @@ object Calculator {
             return false
         }
 
-        fun parseExpression(): Double = parseAdditive()
+        fun parseExpression(): Node = parseAdditive()
 
         fun expectEnd() {
             if (peek().type != TokenType.END) throw CalculatorException()
         }
 
-        private fun parseAdditive(): Double {
-            var value = parseMultiplicative()
+        private fun parseAdditive(): Node {
+            var node = parseMultiplicative()
             while (true) {
-                value = when (peek().type) {
-                    TokenType.PLUS -> { next(); value + parseMultiplicative() }
-                    TokenType.MINUS -> { next(); value - parseMultiplicative() }
-                    else -> return value
+                node = when (peek().type) {
+                    TokenType.PLUS -> { next(); Node.Binary('+', node, parseMultiplicative()) }
+                    TokenType.MINUS -> { next(); Node.Binary('-', node, parseMultiplicative()) }
+                    else -> return node
                 }
             }
         }
 
-        private fun parseMultiplicative(): Double {
-            var value = parseUnary()
+        private fun parseMultiplicative(): Node {
+            var node = parseUnary()
             while (true) {
-                value = when (peek().type) {
-                    TokenType.TIMES -> { next(); value * parseUnary() }
-                    TokenType.DIVIDE -> {
-                        next()
-                        val divisor = parseUnary()
-                        if (divisor == 0.0) throw CalculatorException()
-                        value / divisor
-                    }
-                    else -> return value
+                node = when (peek().type) {
+                    TokenType.TIMES -> { next(); Node.Binary('×', node, parseUnary()) }
+                    TokenType.DIVIDE -> { next(); Node.Binary('÷', node, parseUnary()) }
+                    else -> return node
                 }
             }
         }
 
-        private fun parseUnary(): Double = when (peek().type) {
-            TokenType.MINUS -> { next(); -parseUnary() }
+        private fun parseUnary(): Node = when (peek().type) {
+            TokenType.MINUS -> { next(); Node.Unary('-', parseUnary()) }
             TokenType.PLUS -> { next(); parseUnary() }
             else -> parsePower()
         }
 
-        private fun parsePower(): Double {
+        private fun parsePower(): Node {
             val base = parsePostfix()
-            if (!match(TokenType.POWER)) return base
-            val exponent = parseUnary()
-            val result = Math.pow(base, exponent)
-            if (result.isNaN() || result.isInfinite()) throw CalculatorException()
-            return result
+            return if (match(TokenType.POWER)) Node.Binary('^', base, parseUnary()) else base
         }
 
-        private fun parsePostfix(): Double {
-            var value = parsePrimary()
-            while (match(TokenType.PERCENT)) value /= 100.0
-            return value
+        private fun parsePostfix(): Node {
+            var node = parsePrimary()
+            while (match(TokenType.PERCENT)) node = Node.Percent(node)
+            return node
         }
 
-        private fun parsePrimary(): Double {
+        private fun parsePrimary(): Node {
             val token = next()
             return when (token.type) {
-                TokenType.NUMBER -> token.number
-                TokenType.PI -> PI
+                TokenType.NUMBER -> Node.Num(token.number)
+                TokenType.PI -> Node.Pi
                 TokenType.LPAREN -> {
-                    val value = parseExpression()
+                    val node = parseExpression()
                     if (!match(TokenType.RPAREN)) throw CalculatorException()
-                    value
+                    node
                 }
-                TokenType.SIN -> sin(Math.toRadians(parsePrimary()))
-                TokenType.COS -> cos(Math.toRadians(parsePrimary()))
-                TokenType.TAN -> tan(Math.toRadians(parsePrimary()))
-                TokenType.SQRT -> {
-                    val argument = parsePrimary()
-                    if (argument < 0) throw CalculatorException()
-                    sqrt(argument)
-                }
+                TokenType.SIN -> Node.Function("sin", parsePrimary())
+                TokenType.COS -> Node.Function("cos", parsePrimary())
+                TokenType.TAN -> Node.Function("tan", parsePrimary())
+                TokenType.SQRT -> Node.Function("sqrt", parsePrimary())
                 else -> throw CalculatorException()
             }
         }
