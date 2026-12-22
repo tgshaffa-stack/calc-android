@@ -30,6 +30,7 @@ data class CalcUiState(
     val scientific: Boolean = false,
     val historyOpen: Boolean = false,
     val settingsOpen: Boolean = false,
+    val fractionOpen: Boolean = false,
     val history: List<HistoryEntry> = emptyList(),
     val accent: Accent = Accent.RED,
 ) {
@@ -89,6 +90,7 @@ class CalcViewModel(application: Application) : AndroidViewModel(application) {
             "C" -> clear()
             "⌫" -> backspace()
             "=" -> evaluateInput()
+            "a/b" -> openFractions()
             else -> append(expand(key))
         }
     }
@@ -171,6 +173,24 @@ class CalcViewModel(application: Application) : AndroidViewModel(application) {
     fun openSettings() = _state.update { it.copy(settingsOpen = true) }
 
     fun closeSettings() = _state.update { it.copy(settingsOpen = false) }
+
+    fun openFractions() = _state.update { it.copy(fractionOpen = true) }
+
+    fun closeFractions() = _state.update { it.copy(fractionOpen = false) }
+
+    /** Text coming from the fraction editor, inserted at the end of the current input. */
+    fun insertExpression(text: String) {
+        _state.update {
+            val base = if (it.evaluated || it.error) "" else it.input
+            it.copy(
+                input = base + text,
+                result = null,
+                evaluated = false,
+                error = false,
+                fractionOpen = false,
+            )
+        }
+    }
 
     /** Tapping a history row inserts its result into the current input. */
     fun useHistoryResult(result: String) {

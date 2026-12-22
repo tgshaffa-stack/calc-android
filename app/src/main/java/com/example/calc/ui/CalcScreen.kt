@@ -98,6 +98,12 @@ fun CalcScreen(viewModel: CalcViewModel) {
                 onDismiss = viewModel::closeSettings,
             )
         }
+        if (state.fractionOpen) {
+            FractionSheet(
+                onDismiss = viewModel::closeFractions,
+                onInsert = viewModel::insertExpression,
+            )
+        }
     }
 }
 
@@ -302,7 +308,7 @@ private fun ScientificPad(onKey: (String) -> Unit) {
                 .height(40.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf("cos", "tan", "π").forEach { key ->
+            listOf("cos", "tan", "π", "a/b").forEach { key ->
                 GlassButton(
                     label = key,
                     modifier = Modifier
@@ -312,7 +318,6 @@ private fun ScientificPad(onKey: (String) -> Unit) {
                     onClick = { onKey(key) },
                 )
             }
-            Spacer(Modifier.weight(1f))
         }
     }
 }
