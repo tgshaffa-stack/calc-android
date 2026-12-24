@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.List
@@ -29,7 +31,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -64,7 +66,7 @@ fun CalcScreen(viewModel: CalcViewModel) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFF12121C), Color(0xFF05050A)))),
+                .background(Brush.verticalGradient(listOf(Color(0xFF15151F), Color(0xFF05050A)))),
         ) {
             LiquidBackground(accent = state.accent)
             Column(
@@ -72,7 +74,7 @@ fun CalcScreen(viewModel: CalcViewModel) {
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 18.dp, vertical = 6.dp),
             ) {
                 TopBar(
                     scientific = state.scientific,
@@ -145,54 +147,64 @@ private fun TopBar(
     onSettings: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = "Калькулятор",
-            color = Color.White.copy(alpha = 0.85f),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f),
-        )
         ScientificChip(active = scientific, onClick = onToggleScientific)
-        Spacer(Modifier.width(4.dp))
-        IconButton(onClick = onHistory) {
-            Icon(
-                Icons.Filled.List,
-                contentDescription = "История",
-                tint = Color.White.copy(alpha = 0.8f),
-            )
-        }
-        IconButton(onClick = onSettings) {
-            Icon(
-                Icons.Filled.Settings,
-                contentDescription = "Настройки",
-                tint = Color.White.copy(alpha = 0.8f),
-            )
-        }
+        Spacer(Modifier.weight(1f))
+        GlassIconButton(Icons.Filled.List, "История", onHistory)
+        Spacer(Modifier.width(10.dp))
+        GlassIconButton(Icons.Filled.Settings, "Настройки", onSettings)
     }
 }
 
 @Composable
 private fun ScientificChip(active: Boolean, onClick: () -> Unit) {
     val accent = LocalAccent.current
+    val shape = RoundedCornerShape(50)
     Box(
         Modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(shape)
             .background(if (active) accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f))
             .border(
                 1.dp,
-                if (active) accent.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.15f),
-                RoundedCornerShape(14.dp),
+                if (active) accent.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.16f),
+                shape,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
         Text(
             text = "науч",
-            color = if (active) accent else Color.White.copy(alpha = 0.8f),
+            color = if (active) accent else Color.White.copy(alpha = 0.85f),
             fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun GlassIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.05f)),
+                ),
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.size(22.dp),
         )
     }
 }
@@ -209,25 +221,25 @@ private fun Display(state: CalcUiState, onSolve: () -> Unit, modifier: Modifier 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
+            .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.Bottom,
     ) {
         Text(
             text = state.smallText,
-            color = Color.White.copy(alpha = 0.5f),
-            fontSize = 18.sp,
+            color = Color.White.copy(alpha = 0.45f),
+            fontSize = 20.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             Text(
                 text = state.bigText,
                 color = if (state.error) Color(0xFFFF6B6B) else Color.White,
-                fontSize = 56.sp,
+                fontSize = 64.sp,
                 fontWeight = FontWeight.Light,
                 maxLines = 1,
                 softWrap = false,
@@ -235,30 +247,32 @@ private fun Display(state: CalcUiState, onSolve: () -> Unit, modifier: Modifier 
             )
         }
         if (canSolve) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = "решение по шагам",
                 color = LocalAccent.current,
                 fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(Color.White.copy(alpha = 0.06f))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(50))
                     .clickable(onClick = onSolve)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
             )
         }
     }
 }
 
-private val OPERATOR_KEYS = setOf("÷", "×", "−", "+", "%", "C")
+private enum class KeyStyle { Glass, AccentText, Filled }
 
 @Composable
 private fun Keypad(state: CalcUiState, onKey: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(bottom = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         if (state.scientific) {
             ScientificPad(onKey)
@@ -275,8 +289,8 @@ private fun Keypad(state: CalcUiState, onKey: (String) -> Unit) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .height(54.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
             ) {
                 row.forEach { key ->
                     GlassButton(
@@ -284,7 +298,7 @@ private fun Keypad(state: CalcUiState, onKey: (String) -> Unit) {
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
-                        accent = key in OPERATOR_KEYS,
+                        style = if (key in OPERATOR_KEYS) KeyStyle.Filled else KeyStyle.Glass,
                         onClick = { onKey(key) },
                     )
                 }
@@ -295,21 +309,23 @@ private fun Keypad(state: CalcUiState, onKey: (String) -> Unit) {
             label = "=",
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
-            accent = true,
+                .height(54.dp),
+            style = KeyStyle.Filled,
             onClick = { onKey("=") },
         )
     }
 }
 
+private val OPERATOR_KEYS = setOf("÷", "×", "−", "+")
+
 @Composable
 private fun ScientificPad(onKey: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .height(40.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             listOf("√", "x²", "xʸ", "sin").forEach { key ->
                 GlassButton(
@@ -317,7 +333,7 @@ private fun ScientificPad(onKey: (String) -> Unit) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    accent = true,
+                    style = KeyStyle.AccentText,
                     onClick = { onKey(key) },
                 )
             }
@@ -326,7 +342,7 @@ private fun ScientificPad(onKey: (String) -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(40.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             listOf("cos", "tan", "π", "a/b").forEach { key ->
                 GlassButton(
@@ -334,7 +350,7 @@ private fun ScientificPad(onKey: (String) -> Unit) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    accent = true,
+                    style = KeyStyle.AccentText,
                     onClick = { onKey(key) },
                 )
             }
@@ -347,15 +363,28 @@ private fun ScientificPad(onKey: (String) -> Unit) {
 private fun GlassButton(
     label: String,
     modifier: Modifier = Modifier,
-    accent: Boolean = false,
+    style: KeyStyle = KeyStyle.Glass,
     onClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val accentColor = LocalAccent.current
+    val accent = LocalAccent.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "scale")
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, label = "scale")
     val alpha by animateFloatAsState(if (pressed) 0.75f else 1f, label = "alpha")
+    val shape = RoundedCornerShape(22.dp)
+
+    val background = when (style) {
+        KeyStyle.Filled -> Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.75f)))
+        KeyStyle.AccentText, KeyStyle.Glass -> Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.17f), Color.White.copy(alpha = 0.05f)),
+        )
+    }
+    val textColor = when (style) {
+        KeyStyle.Filled -> Color.White
+        KeyStyle.AccentText -> accent
+        KeyStyle.Glass -> Color.White
+    }
 
     Box(
         modifier = modifier
@@ -364,13 +393,13 @@ private fun GlassButton(
                 scaleY = scale
                 this.alpha = alpha
             }
-            .clip(RoundedCornerShape(20.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.06f)),
-                ),
+            .clip(shape)
+            .background(background)
+            .border(
+                1.dp,
+                Color.White.copy(alpha = if (style == KeyStyle.Filled) 0.15f else 0.22f),
+                shape,
             )
-            .border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -382,8 +411,12 @@ private fun GlassButton(
     ) {
         Text(
             text = label,
-            color = if (accent) accentColor else Color.White,
-            fontSize = if (label.length > 1) 17.sp else 22.sp,
+            color = textColor,
+            fontSize = when {
+                label.length > 2 -> 15.sp
+                label.length > 1 -> 17.sp
+                else -> 24.sp
+            },
             fontWeight = FontWeight.Medium,
             maxLines = 1,
         )

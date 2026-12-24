@@ -98,7 +98,7 @@ class CalcViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun expand(key: String): String = when (key) {
-        "√" -> "sqrt("
+        "√" -> "√("
         "x²" -> "^2"
         "xʸ" -> "^"
         "sin", "cos", "tan" -> "$key("
@@ -150,13 +150,15 @@ class CalcViewModel(application: Application) : AndroidViewModel(application) {
         val current = _state.value
         if (current.input.isBlank() || current.evaluated) return
         try {
-            val formatted = Calculator.format(Calculator.evaluate(current.input))
+            val balanced = Calculator.balanceParentheses(current.input)
+            val formatted = Calculator.format(Calculator.evaluate(balanced))
             _state.update {
                 it.copy(
+                    input = balanced,
                     result = formatted,
                     evaluated = true,
                     error = false,
-                    history = (listOf(HistoryEntry(it.input, formatted)) + it.history).take(MAX_HISTORY),
+                    history = (listOf(HistoryEntry(balanced, formatted)) + it.history).take(MAX_HISTORY),
                 )
             }
         } catch (_: CalculatorException) {

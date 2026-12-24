@@ -47,6 +47,18 @@ object Calculator {
         null
     }
 
+    /** Appends the closing parentheses the user forgot: "sqrt(49" becomes "sqrt(49)". */
+    fun balanceParentheses(raw: String): String {
+        var depth = 0
+        for (c in raw) {
+            when (c) {
+                '(' -> depth++
+                ')' -> if (depth > 0) depth--
+            }
+        }
+        return if (depth > 0) raw + ")".repeat(depth) else raw
+    }
+
     /**
      * School-style solution, one reduction per line:
      * "2 + 3 × 4" -> ["2 + 3 × 4", "= 2 + 12", "= 14"].
@@ -85,7 +97,7 @@ object Calculator {
     }
 
     private fun parse(raw: String): Node {
-        val parser = Parser(Lexer(raw).tokenize())
+        val parser = Parser(Lexer(balanceParentheses(raw)).tokenize())
         val node = parser.parseExpression()
         parser.expectEnd()
         return node
