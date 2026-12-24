@@ -209,7 +209,7 @@ object Calculator {
             val value = render(node.value)
             if (precedence(node.value) < 5) "($value)%" else "$value%"
         }
-        is Node.Function -> "${node.name}(${render(node.arg)})"
+        is Node.Function -> if (node.name == "sqrt") "√(${render(node.arg)})" else "${node.name}(${render(node.arg)})"
         is Node.Binary -> {
             val p = precedence(node)
             val leftText = render(node.left)

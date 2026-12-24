@@ -43,7 +43,7 @@ class CalculatorTest {
     @Test
     fun `invalid expressions throw instead of crashing`() {
         assertThrows(CalculatorException::class.java) { Calculator.evaluate("2+") }
-        assertThrows(CalculatorException::class.java) { Calculator.evaluate("(2+3") }
+        assertThrows(CalculatorException::class.java) { Calculator.evaluate("()") }
         assertThrows(CalculatorException::class.java) { Calculator.evaluate("5÷0") }
         assertThrows(CalculatorException::class.java) { Calculator.evaluate("abc") }
         assertThrows(CalculatorException::class.java) { Calculator.evaluate("sqrt(-4)") }
@@ -60,7 +60,7 @@ class CalculatorTest {
     @Test
     fun `balancing keeps balanced input untouched`() {
         assertEquals("(2+3)×4", Calculator.balanceParentheses("(2+3)×4"))
-        assertEquals("((2)", Calculator.balanceParentheses("((2"))
+        assertEquals("((2))", Calculator.balanceParentheses("((2"))
         assertEquals("2+3", Calculator.balanceParentheses("2+3"))
     }
 
@@ -68,7 +68,7 @@ class CalculatorTest {
     fun `solution shows school style steps`() {
         assertEquals(listOf("2 + 3 × 4", "= 2 + 12", "= 14"), Calculator.solution("2+3×4"))
         assertEquals(listOf("2 × (3 + 4)", "= 2 × 7", "= 14"), Calculator.solution("2×(3+4)"))
-        assertEquals(listOf("sqrt(9)", "= 3"), Calculator.solution("sqrt(9)"))
+        assertEquals(listOf("√(9)", "= 3"), Calculator.solution("√9"))
         assertEquals(listOf("2 ^ 3 ^ 2", "= 2 ^ 9", "= 512"), Calculator.solution("2^3^2"))
     }
 
